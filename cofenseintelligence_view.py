@@ -30,8 +30,12 @@ def _safe_external_url(value):
 
 # Function to parse time in human readable format
 def parse_data(data):
-    data["firstPublished"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(data["firstPublished"] / 1000))
-    data["lastPublished"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(data["lastPublished"] / 1000))
+    data["firstPublished"] = time.strftime(
+        "%Y-%m-%d %H:%M:%S", time.localtime(data["firstPublished"] / 1000)
+    )
+    data["lastPublished"] = time.strftime(
+        "%Y-%m-%d %H:%M:%S", time.localtime(data["lastPublished"] / 1000)
+    )
     return data
 
 
@@ -85,7 +89,12 @@ def get_reputation(provides, all_app_runs, context):
     # to render corresponding html files based on the action chosen.
     # Key: Parameter name in action_result.param
     # Value: [Header Name of action that will be displayed, HTML file name]
-    action_details = {"domain": "Domain Name", "url": "URL", "ip": "IPv4 Address", "file": "File Name"}
+    action_details = {
+        "domain": "Domain Name",
+        "url": "URL",
+        "ip": "IPv4 Address",
+        "file": "File Name",
+    }
 
     for summary, action_results in all_app_runs:
         for result in action_results:
@@ -140,9 +149,13 @@ def get_threat_reputation(data, ctx_result):
 
     for threats in ctx_result["details"]:
         if "firstPublished" in threats:
-            threats["firstPublished"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(threats["firstPublished"] / 1000))
+            threats["firstPublished"] = time.strftime(
+                "%Y-%m-%d %H:%M:%S", time.localtime(threats["firstPublished"] / 1000)
+            )
 
         if "lastPublished" in threats:
-            threats["lastPublished"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(threats["lastPublished"] / 1000))
+            threats["lastPublished"] = time.strftime(
+                "%Y-%m-%d %H:%M:%S", time.localtime(threats["lastPublished"] / 1000)
+            )
 
     return ctx_result
