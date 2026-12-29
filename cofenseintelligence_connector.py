@@ -888,13 +888,13 @@ class PhishMeConnector(BaseConnector):
         if source_id:
             # Making list of all threat IDs and stripping spaces from values if present
             source_id_list = source_id.split(",")
-            source_id_list = [id.strip(" ") for id in source_id_list]
+            source_id_list = [threat_id.strip(" ") for threat_id in source_id_list]
 
             # params_list with all specific threat IDs to pass in the API
             params_list = []
 
-            for id in source_id_list:
-                params_list = [*params_list, f"m_{id!s}"]
+            for threat_id in source_id_list:
+                params_list = [*params_list, f"m_{threat_id!s}"]
 
             # Searching threat ID in the database to get its threat type
             # Endpoint used is /threat/search
