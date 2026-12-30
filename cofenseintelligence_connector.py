@@ -28,7 +28,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
 # Local imports
-from cofenseintelligence_consts import *
+import cofenseintelligence_consts as consts
 
 
 def _normalize_threat_id(value):
@@ -67,20 +67,22 @@ class PhishMeConnector(BaseConnector):
         self._state = self.load_state()
         config = self.get_config()
         self._api_username = UnicodeDammit(
-            config[PHISHME_CONFIG_API_USERNAME]
+            config[consts.PHISHME_CONFIG_API_USERNAME]
         ).unicode_markup.encode("utf-8")
-        self._api_password = config[PHISHME_CONFIG_API_PASSWORD]
+        self._api_password = config[consts.PHISHME_CONFIG_API_PASSWORD]
 
-        num_days = config.get(PHISHME_CONFIG_POLL_NOW_DAYS, PHISHME_DEFAULT_POLL_NOW_SPAN_DAYS)
+        num_days = config.get(
+            consts.PHISHME_CONFIG_POLL_NOW_DAYS, consts.PHISHME_DEFAULT_POLL_NOW_SPAN_DAYS
+        )
         first_ingestion_span = config.get(
-            PHISHME_CONFIG_INGEST, PHISHME_DEFAULT_FIRST_INGEST_SPAN_DAYS
+            consts.PHISHME_CONFIG_INGEST, consts.PHISHME_DEFAULT_FIRST_INGEST_SPAN_DAYS
         )
 
         if not (
             self.is_non_zero_positive_int(num_days)
             and self.is_non_zero_positive_int(first_ingestion_span)
         ):
-            return self.set_status(phantom.APP_ERROR, PHISHME_INVALID_LIMIT_MSG)
+            return self.set_status(phantom.APP_ERROR, consts.PHISHME_INVALID_LIMIT_MSG)
 
         self._num_days = int(num_days)
         self._first_ingestion_span = int(first_ingestion_span)
@@ -122,10 +124,10 @@ class PhishMeConnector(BaseConnector):
 
         # Dictionary containing message for errors in response of API call
         error_resp_dict = {
-            PHISHME_REST_RESP_SYNTAX_INCORRECT: PHISHME_REST_RESP_SYNTAX_INCORRECT_MSG,
-            PHISHME_REST_RESP_FAILED_AUTHORIZATION: PHISHME_REST_RESP_FAILED_AUTHORIZATION_MSG,
-            PHISHME_REST_RESP_SERVER_ERROR: PHISHME_REST_RESP_SERVER_ERROR_MSG,
-            PHISHME_REST_RESP_SERVER_UNREACHABLE: PHISHME_REST_RESP_SERVER_UNREACHABLE_MSG,
+            consts.PHISHME_REST_RESP_SYNTAX_INCORRECT: consts.PHISHME_REST_RESP_SYNTAX_INCORRECT_MSG,
+            consts.PHISHME_REST_RESP_FAILED_AUTHORIZATION: consts.PHISHME_REST_RESP_FAILED_AUTHORIZATION_MSG,
+            consts.PHISHME_REST_RESP_SERVER_ERROR: consts.PHISHME_REST_RESP_SERVER_ERROR_MSG,
+            consts.PHISHME_REST_RESP_SERVER_UNREACHABLE: consts.PHISHME_REST_RESP_SERVER_UNREACHABLE_MSG,
         }
 
         # get, post or put, whatever the caller asked us to use,
@@ -133,12 +135,14 @@ class PhishMeConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except:
-            self.debug_print(PHISHME_ERROR_API_UNSUPPORTED_METHOD.format(method=str(method)))
+            self.debug_print(consts.PHISHME_ERROR_API_UNSUPPORTED_METHOD.format(method=str(method)))
             # set the action_result status to error, the handler function
             # will most probably return as is
             return (
                 action_result.set_status(
-                    phantom.APP_ERROR, PHISHME_ERROR_API_UNSUPPORTED_METHOD, method=str(method)
+                    phantom.APP_ERROR,
+                    consts.PHISHME_ERROR_API_UNSUPPORTED_METHOD,
+                    method=str(method),
                 ),
                 resp_data,
             )
@@ -146,7 +150,7 @@ class PhishMeConnector(BaseConnector):
         # Make the call
         try:
             response = request_func(
-                PHISHME_API_SEARCH + endpoint, auth=auth, params=params, data=body
+                consts.PHISHME_API_SEARCH + endpoint, auth=auth, params=params, data=body
             )
 
         except Exception as e:
@@ -154,7 +158,9 @@ class PhishMeConnector(BaseConnector):
             # set the action_result status to error, the handler function
             # will most probably return as is
             return (
-                action_result.set_status(phantom.APP_ERROR, PHISHME_ERROR_SERVER_CONNECTION, e),
+                action_result.set_status(
+                    phantom.APP_ERROR, consts.PHISHME_ERROR_SERVER_CONNECTION, e
+                ),
                 resp_data,
             )
 
@@ -164,7 +170,7 @@ class PhishMeConnector(BaseConnector):
             return (
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    PHISHME_ERROR_FROM_SERVER,
+                    consts.PHISHME_ERROR_FROM_SERVER,
                     status=response.status_code,
                     detail=error_resp_dict[response.status_code],
                 ),
@@ -173,8 +179,8 @@ class PhishMeConnector(BaseConnector):
 
         # Return code 404 is not considered as failed action.
         # The requested resource is unavailable
-        if response.status_code == PHISHME_REST_RESP_RESOURCE_NOT_FOUND:
-            return phantom.APP_SUCCESS, {PHISHME_JSON_RESOURCE_NOT_FOUND: True}
+        if response.status_code == consts.PHISHME_REST_RESP_RESOURCE_NOT_FOUND:
+            return phantom.APP_SUCCESS, {consts.PHISHME_JSON_RESOURCE_NOT_FOUND: True}
 
         content_type = response.headers["content-type"]
         if content_type.find("json") != -1:
@@ -184,7 +190,7 @@ class PhishMeConnector(BaseConnector):
                 return (
                     action_result.set_status(
                         phantom.APP_ERROR,
-                        PHISHME_ERROR_JSON_PARSE.format(raw_text=response.text),
+                        consts.PHISHME_ERROR_JSON_PARSE.format(raw_text=response.text),
                         e,
                     ),
                     resp_data,
@@ -192,20 +198,20 @@ class PhishMeConnector(BaseConnector):
         else:
             resp_data = response.text
 
-        if response.status_code == PHISHME_REST_RESP_SUCCESS:
+        if response.status_code == consts.PHISHME_REST_RESP_SUCCESS:
             return phantom.APP_SUCCESS, resp_data
 
         # In case of json response get the response message from exception key if it is present
         if type(resp_data) is dict and resp_data.get("data"):
-            message = resp_data["data"].get("exception", PHISHME_REST_RESP_OTHER_ERROR_MSG)
+            message = resp_data["data"].get("exception", consts.PHISHME_REST_RESP_OTHER_ERROR_MSG)
 
         # If data key is not available in json response
         else:
-            message = PHISHME_REST_RESP_OTHER_ERROR_MSG
+            message = consts.PHISHME_REST_RESP_OTHER_ERROR_MSG
 
         # All other response codes from Rest call are failures
         self.debug_print(
-            PHISHME_ERROR_FROM_SERVER.format(status=response.status_code, detail=message)
+            consts.PHISHME_ERROR_FROM_SERVER.format(status=response.status_code, detail=message)
         )
 
         # set the action_result status to error, the handler function
@@ -213,7 +219,7 @@ class PhishMeConnector(BaseConnector):
         return (
             action_result.set_status(
                 phantom.APP_ERROR,
-                PHISHME_ERROR_FROM_SERVER,
+                consts.PHISHME_ERROR_FROM_SERVER,
                 status=response.status_code,
                 detail=message,
             ),
@@ -223,20 +229,22 @@ class PhishMeConnector(BaseConnector):
     # Function to test connectivity of asset
     def _test_asset_connectivity(self, param):
         action_result = ActionResult()
-        self.save_progress(PHISHME_CONNECTION_TEST_MSG)
+        self.save_progress(consts.PHISHME_CONNECTION_TEST_MSG)
 
         params = {"threatType": "malware"}
 
         return_value, json_resp = self._make_rest_call(
-            PHISHME_ENDPOINT, action_result, params=params
+            consts.PHISHME_ENDPOINT, action_result, params=params
         )
 
         if phantom.is_fail(return_value):
             self.save_progress(action_result.get_message())
-            self.set_status(phantom.APP_ERROR, PHISHME_CONNECTION_TEST_ERROR_MSG)
+            self.set_status(phantom.APP_ERROR, consts.PHISHME_CONNECTION_TEST_ERROR_MSG)
             return action_result.get_status()
 
-        self.set_status_save_progress(phantom.APP_SUCCESS, PHISHME_CONNECTION_TEST_SUCCESS_MSG)
+        self.set_status_save_progress(
+            phantom.APP_SUCCESS, consts.PHISHME_CONNECTION_TEST_SUCCESS_MSG
+        )
         return action_result.get_status()
 
     # Function to search threats from PhishMe database based on
@@ -253,9 +261,9 @@ class PhishMeConnector(BaseConnector):
 
         # max_threat_cnt validation
         if max_threat_cnt <= 0:
-            self.debug_print(PHISHME_THREAT_COUNT_ERROR)
+            self.debug_print(consts.PHISHME_THREAT_COUNT_ERROR)
             return action_result.set_status(
-                phantom.APP_ERROR, PHISHME_THREAT_COUNT_ERROR
+                phantom.APP_ERROR, consts.PHISHME_THREAT_COUNT_ERROR
             ), aggr_resp
 
         # Paginate through list of threats till maximum count is
@@ -264,7 +272,7 @@ class PhishMeConnector(BaseConnector):
             data.update({"page": curr_page_index})
 
             return_value, rest_resp = self._make_rest_call(
-                PHISHME_ENDPOINT, action_result, params=data
+                consts.PHISHME_ENDPOINT, action_result, params=data
             )
 
             # Something went wrong with the request
@@ -273,7 +281,10 @@ class PhishMeConnector(BaseConnector):
 
             # Resource not found is treated as app success
             # Empty list of threats is also treated as app success
-            if rest_resp.get(PHISHME_JSON_RESOURCE_NOT_FOUND) or not rest_resp["data"]["threats"]:
+            if (
+                rest_resp.get(consts.PHISHME_JSON_RESOURCE_NOT_FOUND)
+                or not rest_resp["data"]["threats"]
+            ):
                 return phantom.APP_SUCCESS, rest_resp
 
             if aggr_resp:
@@ -380,11 +391,11 @@ class PhishMeConnector(BaseConnector):
         summary_data = action_result.update_summary({})
 
         # Getting mandatory input params
-        filehash = param[PHISHME_JSON_FILE]
+        filehash = param[consts.PHISHME_JSON_FILE]
 
         # Getting optional parameter
         max_threat_cnt = int(
-            param.get(PHISHME_JSON_MAX_THREAT_COUNT, PHISHME_DEFAULT_MAX_THREAT_COUNT)
+            param.get(consts.PHISHME_JSON_MAX_THREAT_COUNT, consts.PHISHME_DEFAULT_MAX_THREAT_COUNT)
         )
 
         data = {"allMD5": filehash}
@@ -400,7 +411,7 @@ class PhishMeConnector(BaseConnector):
         # Empty threats is also treated as app success
         if not json_resp or not json_resp["data"]["threats"]:
             return action_result.set_status(
-                phantom.APP_SUCCESS, PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
+                phantom.APP_SUCCESS, consts.PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
             )
 
         data_to_add = self._parse_response(json_resp, param_value=filehash)
@@ -419,11 +430,11 @@ class PhishMeConnector(BaseConnector):
         summary_data = action_result.update_summary({})
 
         # Getting mandatory input params
-        url = param[PHISHME_JSON_URL]
+        url = param[consts.PHISHME_JSON_URL]
 
         # Getting optional parameter
         max_threat_cnt = int(
-            param.get(PHISHME_JSON_MAX_THREAT_COUNT, PHISHME_DEFAULT_MAX_THREAT_COUNT)
+            param.get(consts.PHISHME_JSON_MAX_THREAT_COUNT, consts.PHISHME_DEFAULT_MAX_THREAT_COUNT)
         )
 
         data = {"urlSearch": url}
@@ -439,7 +450,7 @@ class PhishMeConnector(BaseConnector):
         # Empty threats is also treated as app success
         if not json_resp or not json_resp["data"]["threats"]:
             return action_result.set_status(
-                phantom.APP_SUCCESS, PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
+                phantom.APP_SUCCESS, consts.PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
             )
 
         data_to_add = self._parse_response(json_resp, ioc_type="URL", param_value=url)
@@ -458,11 +469,11 @@ class PhishMeConnector(BaseConnector):
         summary_data = action_result.update_summary({})
 
         # Getting mandatory input params
-        ip = param[PHISHME_JSON_IP]
+        ip = param[consts.PHISHME_JSON_IP]
 
         # Getting optional parameters
         max_threat_cnt = int(
-            param.get(PHISHME_JSON_MAX_THREAT_COUNT, PHISHME_DEFAULT_MAX_THREAT_COUNT)
+            param.get(consts.PHISHME_JSON_MAX_THREAT_COUNT, consts.PHISHME_DEFAULT_MAX_THREAT_COUNT)
         )
 
         data = {"ip": ip}
@@ -478,7 +489,7 @@ class PhishMeConnector(BaseConnector):
         # Empty threats is also treated as app success
         if not json_resp or not json_resp["data"]["threats"]:
             return action_result.set_status(
-                phantom.APP_SUCCESS, PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
+                phantom.APP_SUCCESS, consts.PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
             )
 
         data_to_add = self._parse_response(json_resp, ioc_type="IPv4 Address", param_value=ip)
@@ -497,7 +508,7 @@ class PhishMeConnector(BaseConnector):
         summary_data = action_result.update_summary({})
 
         # Getting mandatory input params
-        domain = param[PHISHME_JSON_DOMAIN]
+        domain = param[consts.PHISHME_JSON_DOMAIN]
 
         # Convert URL to domain
         if phantom.is_url(domain):
@@ -505,7 +516,7 @@ class PhishMeConnector(BaseConnector):
 
         # Getting optional parameter
         max_threat_cnt = int(
-            param.get(PHISHME_JSON_MAX_THREAT_COUNT, PHISHME_DEFAULT_MAX_THREAT_COUNT)
+            param.get(consts.PHISHME_JSON_MAX_THREAT_COUNT, consts.PHISHME_DEFAULT_MAX_THREAT_COUNT)
         )
 
         data = {"domain": domain}
@@ -521,7 +532,7 @@ class PhishMeConnector(BaseConnector):
         # Empty threats is also treated as app success
         if not json_resp or not json_resp["data"]["threats"]:
             return action_result.set_status(
-                phantom.APP_SUCCESS, PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
+                phantom.APP_SUCCESS, consts.PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
             )
 
         # Get the required data to dump in action result
@@ -546,22 +557,22 @@ class PhishMeConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, str(e))
 
         return_value, json_resp = self._make_rest_call(
-            PHISHME_ENDPOINT_GET_REPORT_MALWARE + str(threat_id), action_result, method="get"
+            consts.PHISHME_ENDPOINT_GET_REPORT_MALWARE + str(threat_id), action_result, method="get"
         )
 
         # Something went wrong with the request
         if phantom.is_fail(return_value):
             self.debug_print(
-                PHISHME_THREAT_DATA_ERROR.format(
+                consts.PHISHME_THREAT_DATA_ERROR.format(
                     id=param["threat_id"], message=action_result.get_message()
                 )
             )
             return action_result.get_status()
 
         # Resource not found is treated as app success
-        if json_resp.get(PHISHME_JSON_RESOURCE_NOT_FOUND):
+        if json_resp.get(consts.PHISHME_JSON_RESOURCE_NOT_FOUND):
             return action_result.set_status(
-                phantom.APP_SUCCESS, PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
+                phantom.APP_SUCCESS, consts.PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG
             )
 
         action_result.add_data(json_resp)
@@ -595,20 +606,20 @@ class PhishMeConnector(BaseConnector):
         # Something went wrong with the request
         if phantom.is_fail(return_value):
             self.save_progress(
-                PHISHME_THREAT_DATA_ERROR.format(
+                consts.PHISHME_THREAT_DATA_ERROR.format(
                     id=str(threat_id), message=action_result.get_message()
                 )
             )
             self.debug_print(
-                PHISHME_THREAT_DATA_ERROR.format(
+                consts.PHISHME_THREAT_DATA_ERROR.format(
                     id=str(threat_id), message=action_result.get_message()
                 )
             )
             return action_result.get_status()
 
         # Resource not found is treated as app success
-        if json_resp.get(PHISHME_JSON_RESOURCE_NOT_FOUND):
-            self.save_progress(PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG)
+        if json_resp.get(consts.PHISHME_JSON_RESOURCE_NOT_FOUND):
+            self.save_progress(consts.PHISHME_REST_RESP_RESOURCE_NOT_FOUND_MSG)
             return phantom.APP_SUCCESS
 
         # getting name and description of container from threat report obtained
@@ -622,7 +633,7 @@ class PhishMeConnector(BaseConnector):
         else:
             container_details = {
                 "container_name": "threat_" + str(threat_id),
-                "container_description": PHISHME_CONTAINER_DESC.format(str(threat_id)),
+                "container_description": consts.PHISHME_CONTAINER_DESC.format(str(threat_id)),
             }
 
         # Creating container
@@ -634,7 +645,7 @@ class PhishMeConnector(BaseConnector):
 
         # Something went wrong while creating container
         if phantom.is_fail(return_value):
-            self.debug_print(PHISHME_CONTAINER_ERROR, container)
+            self.debug_print(consts.PHISHME_CONTAINER_ERROR, container)
 
             # Not setting action_result to error, as there may be other data to ingest
             return phantom.APP_ERROR
@@ -689,7 +700,7 @@ class PhishMeConnector(BaseConnector):
             # Something went wrong while creating artifacts
             # continue creating next artifact
             if phantom.is_fail(return_value):
-                self.debug_print(PHISHME_ARTIFACTS_ERROR, artifact)
+                self.debug_print(consts.PHISHME_ARTIFACTS_ERROR, artifact)
 
         # dictionary containing details of blockSet key from the response obtained
         # Key: Value of blockType key in elements of blockSet key
@@ -733,7 +744,7 @@ class PhishMeConnector(BaseConnector):
                 # Something went wrong while creating artifacts
                 # continue creating next artifact
                 if phantom.is_fail(return_value):
-                    self.debug_print(PHISHME_ARTIFACTS_ERROR, artifact)
+                    self.debug_print(consts.PHISHME_ARTIFACTS_ERROR, artifact)
                     continue
 
         # Adding threat details as artifact
@@ -751,7 +762,7 @@ class PhishMeConnector(BaseConnector):
         # Something went wrong while creating artifacts
         # continue creating next artifact
         if phantom.is_fail(return_value):
-            self.debug_print(PHISHME_ARTIFACTS_ERROR, artifact)
+            self.debug_print(consts.PHISHME_ARTIFACTS_ERROR, artifact)
 
         return phantom.APP_SUCCESS
 
@@ -762,7 +773,9 @@ class PhishMeConnector(BaseConnector):
 
         # Getting optional parameters
         container_count = int(
-            param.get(phantom.APP_JSON_CONTAINER_COUNT, PHISHME_DEFAULT_POLL_NOW_CONTAINER_COUNT)
+            param.get(
+                phantom.APP_JSON_CONTAINER_COUNT, consts.PHISHME_DEFAULT_POLL_NOW_CONTAINER_COUNT
+            )
         )
         source_id = param.get("container_id")
         start_time = param.get(phantom.APP_JSON_START_TIME)
@@ -821,7 +834,7 @@ class PhishMeConnector(BaseConnector):
             threat_id = str(threat_list[threat_index]["threatId"])
 
             if threat_type == "malware":
-                endpoint = PHISHME_ENDPOINT_GET_REPORT_MALWARE
+                endpoint = consts.PHISHME_ENDPOINT_GET_REPORT_MALWARE
 
                 self.send_progress(
                     f"Ingesting data for threat # {threat_index + 1} ID {threat_id!s}"
@@ -854,7 +867,7 @@ class PhishMeConnector(BaseConnector):
         # Threat Artifact is the last artifact to be created for any contianer
         artifact = {
             "name": artifact_name,
-            "description": PHISHME_ARTIFACTS_DESC,
+            "description": consts.PHISHME_ARTIFACTS_DESC,
             "cef_types": cef_types,
             "cef": cef,
             "container_id": container_id,
@@ -899,7 +912,7 @@ class PhishMeConnector(BaseConnector):
             # Searching threat ID in the database to get its threat type
             # Endpoint used is /threat/search
             return_value, json_resp = self._make_rest_call(
-                PHISHME_ENDPOINT,
+                consts.PHISHME_ENDPOINT,
                 action_result,
                 params={"threatId": params_list, "threatType": "malware"},
             )
@@ -928,7 +941,7 @@ class PhishMeConnector(BaseConnector):
         # getting threat updates
         # Endpoint used is /threat/updates
         return_value, json_resp = self._make_rest_call(
-            PHISHME_API_THREAT_UPDATE, action_result, body=rest_params
+            consts.PHISHME_API_THREAT_UPDATE, action_result, body=rest_params
         )
 
         # Something went wrong with the request
