@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 2.0.10 <br>
 Product Vendor: Cofense <br>
 Product Name: Cofense Intelligence <br>
-Minimum Product Version: 5.1.0
+Minimum Product Version: 7.0.0
 
 This App integrates with Cofense Intelligence to provide various hunting and reporting actions in addition to threat ingestion
 

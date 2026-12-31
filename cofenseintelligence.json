@@ -12,11 +12,11 @@
     "product_vendor": "Cofense",
     "product_name": "Cofense Intelligence",
     "product_version_regex": ".*",
-    "min_phantom_version": "5.1.0",
+    "min_phantom_version": "7.0.0",
     "fips_compliant": true,
     "logo": "logo_cofenseintelligence.svg",
     "logo_dark": "logo_cofenseintelligence_dark.svg",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "latest_tested_versions": [
         "Cloud API v1 tested on 30/03/2021"
     ],
@@ -1612,9 +1612,6 @@
             "output": []
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }
