@@ -134,7 +134,7 @@ class PhishMeConnector(BaseConnector):
         # if not specified the default will be 'post'
         try:
             request_func = getattr(requests, method)
-        except:
+        except BaseException:
             self.debug_print(consts.PHISHME_ERROR_API_UNSUPPORTED_METHOD.format(method=str(method)))
             # set the action_result status to error, the handler function
             # will most probably return as is
