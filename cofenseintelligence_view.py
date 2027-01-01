@@ -1,4 +1,4 @@
-# File: cofenseintelligence_view.py
+# This source file is cofenseintelligence_view.py.
 #
 # Copyright (c) 2020-2026 Splunk Inc.
 #

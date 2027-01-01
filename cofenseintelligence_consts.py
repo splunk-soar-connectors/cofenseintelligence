@@ -1,4 +1,4 @@
-# File: cofenseintelligence_consts.py
+# This source file is cofenseintelligence_consts.py.
 #
 # Copyright (c) 2020-2026 Splunk Inc.
 #

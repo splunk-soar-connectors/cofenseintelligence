@@ -1,4 +1,4 @@
-# File: cofenseintelligence_connector.py
+# This source file is cofenseintelligence_connector.py.
 #
 # Copyright (c) 2020-2026 Splunk Inc.
 #
@@ -650,11 +650,7 @@ class PhishMeConnector(BaseConnector):
             # Not setting action_result to error, as there may be other data to ingest
             return phantom.APP_ERROR
 
-        # This dictionary contains the mapping of cefs to create. It lists down all the keys to look for in
-        # response object and map it with potential cefs to create. This dictionary contains mappings for
-        # executableSet key
-        # Key: executableSet
-        # Value: {child key name: {cef name of value, contains for cef name}}
+        # Each child key under executableSet maps to a CEF field name and its contains types.
         executableset_cef_mapping = {
             "md5Hex": {"cef_name": "fileHashMd5", "cef_contains": ["hash", "md5"]},
             "sha1Hex": {"cef_name": "fileHashSha1", "cef_contains": ["hash", "sha1"]},
@@ -963,7 +959,6 @@ class PhishMeConnector(BaseConnector):
             threat_list.sort(key=lambda x: x["occurredOn"])
 
         # Filtering out the threats which are deleted from database
-        # threat_list = filter(lambda x: x['deleted'] is False, threat_list)
         threat_list = [
             x for x in threat_list if x["deleted"] is False and x["threatType"] == "malware"
         ]
